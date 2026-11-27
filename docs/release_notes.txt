@@ -34,6 +34,50 @@ Thank you to everyone who helped with this new release!
 
 CHANGE LOG
 ------------------------------------------------------
+Changes from 6.17.18 (build 260831) to 6.17.19 (build 260832) August 31, 2026
+#Updated translation: Turkish by kayazeren
+#Updated translation: Polish by elissa
+#Updated translation: Polish (Informal) by elissa
+#Updated translation: Japanese by d_inoue
+#Updated translation: Italian by lfanfoni
+#Updated translation: Italian (Informal) by lfanfoni
+#Updated translation: Dutch by c_schmitz, Han
+#Updated translation: Dutch (Informal) by c_schmitz, Han
+
+
+Changes from 6.17.17 (build 260820) to 6.17.18 (build 260831) August 31, 2026
+-Fixed issue: [security] Stored XSS in survey menu entries (Carsten Schmitz)
+-Fixed issue: [security] Stored XSS in replacement-fields question title rendering (Carsten Schmitz)
+-Fixed issue: [security] Stored XSS in quota message rendering (Carsten Schmitz)
+-Fixed issue: [security] Improper authorization in survey menu entry creation (Carsten Schmitz)
+-Fixed issue #20655: Incorrect message text when soft-mandatory question was not answered (Carsten Schmitz)
+
+
+Changes from 6.17.16 (build 260814) to 6.17.17 (build 260820) August 20, 2026
+#Updated translation: Polish by elissa
+#Updated translation: Polish (Informal) by elissa
+#Updated translation: Japanese by nomoto
+#Updated translation: Hungarian by kkd
+#Updated translation: Hungarian (Informal) by kkd
+#Updated translation: Dutch by ginosupport, Han
+#Updated translation: Dutch (Informal) by Han
+
+
+Changes from 6.17.15 (260811) to 6.17.16 (build 260814) August 13, 2026
+-Fixed issue #20652: [security] Reflected XSS in HTML Editor popup endpoint (#5231) (Carsten Schmitz)
+-Fixed issue #20651: [security] SQL Injection in CPDB through a token (#5226) (Stefan K)
+-Fixed issue #20648: [security] SQL injection in statistics (Carsten Schmitz)
+
+
+Changes from 6.17.14 (build 260805) to 6.17.15 (build 260811) August 11, 2026
+-Fixed issue #20642: [security] Unauthenticated arbitrary plugin-method invocation (#5218) (Carsten Schmitz)
+-Fixed issue #20641: [security] Missing survey permission check (#5220) (Carsten Schmitz)
+-Fixed issue #20523: [security] Server-side request forgery (SSRF) vulnerability (Carsten Schmitz)
+#Updated translation: Portuguese (Portugal) by ricardo.santos, xastrefernando
+#Updated translation: Polish by elissa
+#Updated translation: Polish (Informal) by elissa
+
+
 Changes from 6.17.13 (build 260728) to 6.17.14 (build 260805) August 5, 2026
 -Fixed issue: Bulk edit participants not working when in "select all" mode (#5179) (Stefan K)
 -Fixed issue #20606: Make sure repeated opening of preview survey does not cause survey submit errors (#5206) (haythem chibani)

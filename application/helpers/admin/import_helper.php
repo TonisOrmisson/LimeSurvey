@@ -219,10 +219,10 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
             // We only do it here if the XML doesn't have a question_l10ns section.
             if (!$bTranslateLinksFields && !isset($xml->question_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->question)) {
-                    $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), $oQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), CHtml::encode($oQuestion->title));
                 }
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->help)) {
-                    $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), $oQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), CHtml::encode($oQuestion->title));
                 }
             }
 
@@ -233,7 +233,7 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
             }
             // Set a warning if question title was updated
             if (isset($sNewTitle) && isset($sOldTitle)) {
-                $results['importwarnings'][] = sprintf(gT("Question code %s was updated to %s."), $sOldTitle, $sNewTitle);
+                $results['importwarnings'][] = sprintf(gT("Question code %s was updated to %s."), CHtml::encode($sOldTitle), CHtml::encode($sNewTitle));
                 $aQuestionCodeReplacements[$sOldTitle] = $sNewTitle;
                 unset($sNewTitle);
                 unset($sOldTitle);
@@ -330,7 +330,7 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
             if (!$bTranslateLinksFields && !isset($xml->question_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->question)) {
                     $parentQuestion = $importedQuestions[$insertdata['parent_qid']];
-                    $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), $oQuestion->title, $parentQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), CHtml::encode($oQuestion->title), CHtml::encode($parentQuestion->title));
                 }
             }
 
@@ -342,7 +342,7 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
 
             // Set a warning if question title was updated
             if (isset($sNewTitle) && isset($sOldTitle)) {
-                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), $sOldTitle, $sNewTitle); // Maybe add the question title ?
+                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), CHtml::encode($sOldTitle), CHtml::encode($sNewTitle)); // Maybe add the question title ?
                 $aQuestionCodeReplacements[$sOldTitle] = $sNewTitle;
                 unset($sNewTitle);
                 unset($sOldTitle);
@@ -442,6 +442,7 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
 
         /** @var array<integer,array<string,mixed>> List of "answer order" related attributes, grouped by qid */
         $answerOrderAttributes = [];
+        importQuestionThemeAttributes($xml, $aQIDReplacements);
         foreach ($xml->question_attributes->rows->row as $row) {
             $insertdata = array();
             foreach ($row as $key => $value) {
@@ -454,16 +455,8 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
             }
             $insertdata['qid'] = $aQIDReplacements[(int) $insertdata['qid']]; // remap the parent_qid
 
-            // Question theme was previously stored as a question attribute ('question_template'), but now it
-            // is a normal attribute of the Question model. So we must check if the imported question has the
-            // 'question_template' attribute and use it for overriding 'question_theme_name' instead of saving
-            // as QuestionAttribute.
+            // The question theme was already set by importQuestionThemeAttributes()
             if ($insertdata['attribute'] == 'question_template') {
-                $oQuestion = Question::model()->findByPk($insertdata['qid']);
-                if (!empty($oQuestion)) {
-                    $oQuestion->question_theme_name = $insertdata['value'];
-                    $oQuestion->save();
-                }
                 continue;
             }
 
@@ -478,6 +471,12 @@ function XMLImportGroup($sFullFilePath, $iNewSID, $bTranslateLinksFields)
                 $answerOrderAttributes[$insertdata['qid']][$insertdata['attribute']] = $insertdata['value'];
                 continue;
             }
+
+            // Sanitize and XSS filter the value like a model save does, but keep the faster direct insert
+            $questionAttribute = new QuestionAttribute();
+            $questionAttribute->setAttributes($insertdata, false);
+            $questionAttribute->validate(['value']);
+            $insertdata['value'] = $questionAttribute->value;
 
             if (
                 $iDBVersion < 156 && isset($aAllAttributes[$insertdata['attribute']]['i18n']) &&
@@ -698,8 +697,8 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
                     }
                     $results['importwarnings'][] = sprintf(
                         gT("Question code %s was updated to %s."),
-                        $sOldTitle,
-                        $sNewTitle
+                        CHtml::encode($sOldTitle),
+                        CHtml::encode($sNewTitle)
                     );
                     unset($sNewTitle);
                     unset($sOldTitle);
@@ -830,7 +829,7 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
             // We only do it here if the XML doesn't have a question_l10ns section.
             if (!$options['translinkfields'] && !isset($xml->question_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->question)) {
-                    $results['importwarnings'][] = sprintf(gT("Subquestion %s has outdated links."), $oQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Subquestion %s has outdated links."), CHtml::encode($oQuestion->title));
                 }
             }
 
@@ -842,7 +841,7 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
 
             // Set a warning if question title was updated
             if (isset($sNewTitle) && isset($sOldTitle)) {
-                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), $sOldTitle, $sNewTitle); // Maybe add the question title ?
+                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), CHtml::encode($sOldTitle), CHtml::encode($sNewTitle)); // Maybe add the question title ?
                 $aQuestionCodeReplacements[$sOldTitle] = $sNewTitle;
                 unset($sNewTitle);
                 unset($sOldTitle);
@@ -916,7 +915,7 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
             // We only do it here if the XML doesn't have a answer_l10ns section.
             if (!$options['translinkfields'] && !isset($xml->answer_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oAnswerL10n->answer)) {
-                    $results['importwarnings'][] = sprintf(gT("Answer option %s has outdated links."), $insertdata['code']);
+                    $results['importwarnings'][] = sprintf(gT("Answer option %s has outdated links."), CHtml::encode($insertdata['code']));
                 }
             }
 
@@ -960,7 +959,7 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
             // If translate links is disabled, check for old links.
             if (!$options['translinkfields']) {
                 if (checkOldLinks('survey', $iOldSID, $oAnswerL10n->answer)) {
-                    $results['importwarnings'][] = sprintf(gT("Answer option %s has outdated links."), $insertdata['code']);
+                    $results['importwarnings'][] = sprintf(gT("Answer option %s has outdated links."), CHtml::encode($insertdata['code']));
                 }
             }
         }
@@ -971,6 +970,7 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
         $aAllAttributes = questionHelper::getAttributesDefinitions();
         /** @var array<string,mixed> List of "answer order" related attributes */
         $answerOrderAttributes = [];
+        importQuestionThemeAttributes($xml, $aQIDReplacements);
         foreach ($xml->question_attributes->rows->row as $row) {
             $insertdata = array();
             foreach ($row as $key => $value) {
@@ -979,18 +979,13 @@ function XMLImportQuestion($sFullFilePath, $iNewSID, $iNewGID, $options = array(
             unset($insertdata['qaid']);
             if (isset($aQIDReplacements[$insertdata['qid']])) {
                 $insertdata['qid'] = $aQIDReplacements[(int) $insertdata['qid']]; // remap the parent_qid
+            } else {
+                // Attribute of a question that is not part of this import: skip it, it must not be set on an existing question
+                continue;
             }
 
-            // Question theme was previously stored as a question attribute ('question_template'), but now it
-            // is a normal attribute of the Question model. So we must check if the imported question has the
-            // 'question_template' attribute and use it for overriding 'question_theme_name' instead of saving
-            // as QuestionAttribute.
+            // The question theme was already set by importQuestionThemeAttributes()
             if ($insertdata['attribute'] == 'question_template') {
-                $oQuestion = Question::model()->findByPk($insertdata['qid']);
-                if (!empty($oQuestion)) {
-                    $oQuestion->question_theme_name = $insertdata['value'];
-                    $oQuestion->save();
-                }
                 continue;
             }
 
@@ -1917,14 +1912,14 @@ function copyFromOneTableToTheOther($source, $destination, $preserveIDs = false)
         from information_schema.columns a
         join information_schema.columns b
         on {$filter} and
-          a.TABLE_NAME = '" . $destination . "' and
-          b.TABLE_NAME = '" . $source . "' and
+          a.TABLE_NAME = :destination and
+          b.TABLE_NAME = :source and
           a.COLUMN_NAME = b.COLUMN_NAME
     ";
     if (!$preserveIDs) {
         $command .= " where a.COLUMN_NAME not in ('id', 'tid')";
     }
-    $rawResults = Yii::app()->db->createCommand($command)->queryAll();
+    $rawResults = Yii::app()->db->createCommand($command)->queryAll(true, [':destination' => $destination, ':source' => $source]);
     $columns = [];
     foreach ($rawResults as $rawResult) {
         $columns[] = Yii::app()->db->quoteColumnName($rawResult['cname']);
@@ -1934,8 +1929,8 @@ function copyFromOneTableToTheOther($source, $destination, $preserveIDs = false)
         $oldResponsesTable = str_replace('_timings', '', $source);
         $command = "
             SELECT t1.id as rid, t2.id as tid
-            FROM {$oldResponsesTable} t1
-            LEFT JOIN {$source} t2
+            FROM " . Yii::app()->db->quoteTableName($oldResponsesTable) . " t1
+            LEFT JOIN " . Yii::app()->db->quoteTableName($source) . " t2
             ON t1.id = t2.id
             order by t1.id
         ";
@@ -2153,6 +2148,8 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
     $results['theme_options_differences'] = array();
     $results['access_mode'] = SurveyAccessModeService::$ACCESS_TYPE_OPEN;
     $sTemplateName = '';
+    // Collect notices about expressions the XSS filter disables during this import (see below)
+    LSYii_Validators::clearDisabledExpressionNotices();
 
     /** @var bool Indicates if the email templates have attachments with untranslated URLs or not */
     $hasOldAttachments = false;
@@ -2240,7 +2237,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
                     if (array_key_exists($surveyGroup->gsid, $accessibleGroups)) {
                         // If a survey group is found with the specified name, and the user has access to it, assign it to the survey.
                         $insertdata['gsid'] = $surveyGroup->gsid;
-                        $results['importwarnings'][] = sprintf(gT("The survey was assigned to the '%s' group."), $surveyGroup->title);
+                        $results['importwarnings'][] = sprintf(gT("The survey was assigned to the '%s' group."), CHtml::encode($surveyGroup->title));
                     } else {
                         $results['importwarnings'][] = gT("You don't have permission to import surveys into the original survey group. The survey was assigned to the default group.");
                     }
@@ -2257,7 +2254,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
         $insertdata = array_intersect_key($insertdata, $aSurveyModelsColumns);
         // Fill a optional array of error
         foreach ($aBadData as $key => $value) {
-            $results['importwarnings'][] = sprintf(gT("This survey setting has not been imported: %s => %s"), $key, $value);
+            $results['importwarnings'][] = sprintf(gT("This survey setting has not been imported: %s => %s"), CHtml::encode($key), CHtml::encode($value));
         }
         $newSurvey = Survey::model()->insertNewSurvey($insertdata);
         if ($newSurvey->sid) {
@@ -2604,10 +2601,10 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
             // We only do it here if the XML doesn't have a question_l10ns section.
             if (!$bTranslateInsertansTags && !isset($xml->question_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->question)) {
-                    $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), $oQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), CHtml::encode($oQuestion->title));
                 }
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->help)) {
-                    $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), $oQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), CHtml::encode($oQuestion->title));
                 }
             }
 
@@ -2618,7 +2615,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
             }
             // Set a warning if question title was updated
             if (isset($sNewTitle) && isset($sOldTitle)) {
-                $results['importwarnings'][] = sprintf(gT("Question code %s was updated to %s."), $sOldTitle, $sNewTitle);
+                $results['importwarnings'][] = sprintf(gT("Question code %s was updated to %s."), CHtml::encode($sOldTitle), CHtml::encode($sNewTitle));
                 $aQuestionCodeReplacements[$sOldTitle] = $sNewTitle;
                 unset($sNewTitle);
                 unset($sOldTitle);
@@ -2724,7 +2721,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
             if (!$bTranslateInsertansTags && !isset($xml->question_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->question)) {
                     $parentQuestion = $importedQuestions[$insertdata['parent_qid']];
-                    $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), $oQuestion->title, $parentQuestion->title);
+                    $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), CHtml::encode($oQuestion->title), CHtml::encode($parentQuestion->title));
                 }
             }
 
@@ -2736,7 +2733,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
 
             // Set a warning if question title was updated
             if (isset($sNewTitle) && isset($sOldTitle)) {
-                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), $sOldTitle, $sNewTitle); // Maybe add the question title ?
+                $results['importwarnings'][] = sprintf(gT("Title of subquestion %s was updated to %s."), CHtml::encode($sOldTitle), CHtml::encode($sNewTitle)); // Maybe add the question title ?
                 $aQuestionCodeReplacements[$sOldTitle] = $sNewTitle;
                 unset($sNewTitle);
                 unset($sOldTitle);
@@ -2776,11 +2773,11 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
                     // If it's a normal question, it should be in $importedQuestions.
                     if (isset($importedQuestions[$insertdata['qid']])) {
                         $question = $importedQuestions[$insertdata['qid']];
-                        $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), $question->title);
+                        $results['importwarnings'][] = sprintf(gT("Question %s has outdated links."), CHtml::encode($question->title));
                     } elseif (isset($importedSubQuestions[$insertdata['qid']])) {
                         $subquestion = $importedSubQuestions[$insertdata['qid']];
                         $parentQuestion = $importedQuestions[$subquestion->parent_qid];
-                        $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), $subquestion->title, $parentQuestion->title);
+                        $results['importwarnings'][] = sprintf(gT("Subquestion %s of question %s has outdated links."), CHtml::encode($subquestion->title), CHtml::encode($parentQuestion->title));
                     }
                 }
                 if (checkOldLinks('survey', $iOldSID, $oQuestionL10n->help)) {
@@ -2788,7 +2785,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
                     // supposed to have a help text.
                     if (isset($importedQuestions[$insertdata['qid']])) {
                         $question = $importedQuestions[$insertdata['qid']];
-                        $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), $question->title);
+                        $results['importwarnings'][] = sprintf(gT("Help text for question %s has outdated links."), CHtml::encode($question->title));
                     }
                 }
             }
@@ -2839,7 +2836,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
             if (!$bTranslateInsertansTags && !isset($xml->answer_l10ns->rows->row)) {
                 if (checkOldLinks('survey', $iOldSID, $oAnswerL10n->answer)) {
                     $question = $importedQuestions[$insertdata['qid']];
-                    $results['importwarnings'][] = sprintf(gT("Answer option %s of question %s has outdated links."), $insertdata['code'], $question->title);
+                    $results['importwarnings'][] = sprintf(gT("Answer option %s of question %s has outdated links."), CHtml::encode($insertdata['code']), CHtml::encode($question->title));
                 }
             }
 
@@ -2880,7 +2877,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
             if (!$bTranslateInsertansTags) {
                 if (checkOldLinks('survey', $iOldSID, $oAnswerL10n->answer)) {
                     $question = $importedQuestions[$insertdata['qid']];
-                    $results['importwarnings'][] = sprintf(gT("Answer option %s of question %s has outdated links."), $insertdata['code'], $question->title);
+                    $results['importwarnings'][] = sprintf(gT("Answer option %s of question %s has outdated links."), CHtml::encode($insertdata['code']), CHtml::encode($question->title));
                 }
             }
         }
@@ -2891,6 +2888,7 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
         $aAllAttributes = questionHelper::getAttributesDefinitions();
         /** @var array<integer,array<string,mixed>> List of "answer order" related attributes, grouped by qid */
         $answerOrderAttributes = [];
+        importQuestionThemeAttributes($xml, $aQIDReplacements);
         foreach ($xml->question_attributes->rows->row as $row) {
             $insertdata = array();
             foreach ($row as $key => $value) {
@@ -2917,16 +2915,8 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
 
             $insertdata['qid'] = $aQIDReplacements[(int) $insertdata['qid']]; // remap the qid
 
-            // Question theme was previously stored as a question attribute ('question_template'), but now it
-            // is a normal attribute of the Question model. So we must check if the imported question has the
-            // 'question_template' attribute and use it for overriding 'question_theme_name' instead of saving
-            // as QuestionAttribute.
+            // The question theme was already set by importQuestionThemeAttributes()
             if ($insertdata['attribute'] == 'question_template') {
-                $oQuestion = Question::model()->findByPk($insertdata['qid']);
-                if (!empty($oQuestion)) {
-                    $oQuestion->question_theme_name = $insertdata['value'];
-                    $oQuestion->save();
-                }
                 continue;
             }
 
@@ -3322,7 +3312,39 @@ function XMLImportSurvey($sFullFilePath, $sXMLdata = null, $sNewSurveyName = nul
     }
     LimeExpressionManager::RevertUpgradeConditionsToRelevance($iNewSID);
     LimeExpressionManager::UpgradeConditionsToRelevance($iNewSID);
+    // Warn if the XSS filter disabled expressions in imported texts (unsafe for a filtered user, e.g. entity decoding)
+    if (!empty(LSYii_Validators::getDisabledExpressionNotices())) {
+        array_unshift($results['importwarnings'], "<span class='warningtitle'>" . gT('Attention: Some expressions in the imported texts were disabled because they could produce unsafe output.') . '</span>');
+    }
     return $results;
+}
+
+/**
+ * Question theme was previously stored as a question attribute ('question_template'), but now it is a normal
+ * attribute of the Question model. Sets the theme of the imported questions from these rows before the other
+ * attribute rows are imported, as they are sanitized according to the attribute definitions of the theme.
+ *
+ * @param SimpleXMLElement $xml the imported survey, group or question
+ * @param array<integer,integer> $aQIDReplacements new question ids, by old question id
+ * @param string[]|null $aLanguagesSupported if set, rows in other languages are skipped like the other attribute rows
+ * @return void
+ */
+function importQuestionThemeAttributes(SimpleXMLElement $xml, array $aQIDReplacements, ?array $aLanguagesSupported = null)
+{
+    foreach ($xml->question_attributes->rows->row as $row) {
+        if ((string) $row->attribute !== 'question_template' || !isset($aQIDReplacements[(int) $row->qid])) {
+            continue;
+        }
+        $sLanguage = (string) $row->language;
+        if ($aLanguagesSupported !== null && $sLanguage !== '' && !in_array($sLanguage, $aLanguagesSupported)) {
+            continue;
+        }
+        $oQuestion = Question::model()->findByPk($aQIDReplacements[(int) $row->qid]);
+        if (!empty($oQuestion)) {
+            $oQuestion->question_theme_name = (string) $row->value;
+            $oQuestion->save();
+        }
+    }
 }
 
 /**
